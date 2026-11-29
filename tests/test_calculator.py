@@ -5,6 +5,8 @@ from typing import Any
 import pytest
 
 from cost_calc import (
+    BatchCostBreakdown,
+    calculate_batch_breakdown,
     calculate_batch_total,
     calculate_tiered_batch_total,
     get_tiered_discount,
@@ -238,3 +240,74 @@ class TestTieredDiscounts:
     def test_invalid_tier_types_raise_type_error(self, invalid_tiers: Any) -> None:
         with pytest.raises(TypeError):
             get_tiered_discount(20, tiers=invalid_tiers)
+
+
+class TestBatchCostBreakdown:
+    def test_breakdown_with_tiers_buffer_and_tax(
+        self,
+        sample_batch: dict[str, Any],
+        default_tiers: tuple[tuple[int, Decimal], ...],
+    ) -> None:
+        breakdown = calculate_batch_breakdown(
+            unit_price=sample_batch["unit_price"],
+            quantity=sample_batch["quantity"],
+            buffer_percent=sample_batch["buffer_percent"],
+            tax_percent=Decimal(19),
+            use_tiers=True,
+            tiers=default_tiers,
+        )
+
+        assert isinstance(breakdown, BatchCostBreakdown)
+        assert breakdown.unit_price == Decimal("19.99")
+        assert breakdown.quantity == 12
+        assert breakdown.subtotal == Decimal("239.88")
+        assert breakdown.discount_percent == Decimal(5)
+        assert breakdown.discount_amount == Decimal("11.99")
+        assert breakdown.buffer_percent == Decimal(5)
+        assert breakdown.buffer_amount == Decimal("11.39")
+        assert breakdown.tax_percent == Decimal(19)
+        assert breakdown.tax_amount == Decimal("45.46")
+        assert breakdown.total == Decimal("284.74")
+
+    def test_format_total_currencies(self) -> None:
+        breakdown = calculate_batch_breakdown(Decimal("10.00"), 3, discount_percent=Decimal(10))
+        assert breakdown.format_total() == "27,00 €"
+        assert breakdown.format_total("eur") == "27,00 €"
+        assert breakdown.format_total("USD") == "$27.00"
+        assert breakdown.format_total(" chf ") == "27.00 CHF"
+
+    def test_format_total_invalid_currency(self) -> None:
+        breakdown = calculate_batch_breakdown(Decimal("10.00"), 1)
+        with pytest.raises(ValueError, match="currency"):
+            breakdown.format_total("   ")
+        with pytest.raises(TypeError, match="currency"):
+            breakdown.format_total(123)  # type: ignore[arg-type]
+
+    def test_conflict_between_use_tiers_and_manual_discount(self) -> None:
+        with pytest.raises(ValueError, match="use_tiers"):
+            calculate_batch_breakdown(
+                Decimal("10.00"), 15, discount_percent=Decimal(5), use_tiers=True
+            )
+
+    @pytest.mark.parametrize("tax_percent", [Decimal("-0.01"), -19, "bad", Decimal("NaN")])
+    def test_invalid_tax_percent_raises_value_error(self, tax_percent: Any) -> None:
+        with pytest.raises(ValueError, match="tax_percent"):
+            calculate_batch_breakdown(Decimal("10.00"), 2, tax_percent=tax_percent)
+
+    @pytest.mark.parametrize("tax_percent", [None, True, []])
+    def test_invalid_tax_percent_type_raises_type_error(self, tax_percent: Any) -> None:
+        with pytest.raises(TypeError, match="tax_percent"):
+            calculate_batch_breakdown(Decimal("10.00"), 2, tax_percent=tax_percent)
+
+    def test_invalid_use_tiers_type_raises_type_error(self) -> None:
+        with pytest.raises(TypeError, match="use_tiers"):
+            calculate_batch_breakdown(Decimal("10.00"), 2, use_tiers="yes")  # type: ignore[arg-type]
+
+    def test_breakdown_invalid_core_inputs(self) -> None:
+        with pytest.raises(ValueError, match="unit_price"):
+            calculate_batch_breakdown(Decimal("-1.00"), 2)
+        with pytest.raises(ValueError, match="discount_percent"):
+            calculate_batch_breakdown(Decimal("10.00"), 2, discount_percent=Decimal(101))
+        with pytest.raises(ValueError, match="buffer_percent"):
+            calculate_batch_breakdown(Decimal("10.00"), 2, buffer_percent=Decimal(-1))
+
