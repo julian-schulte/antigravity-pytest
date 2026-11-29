@@ -9,9 +9,15 @@ description = "Batch cost calculator"
 readme = "README.md"
 requires-python = ">=3.10"
 
+[project.scripts]
+cost-calc = "cost_calc.cli:main"
+
 [project.optional-dependencies]
 dev = [
+    "hypothesis>=6.120",
+    "mypy>=1.14",
     "pytest>=8.0",
+    "pytest-cov>=6.0",
     "ruff>=0.8",
 ]
 
@@ -25,3 +31,16 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py310"
 line-length = 100
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = "src"
+strict = true
+
+[tool.coverage.run]
+source = ["src/cost_calc"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95

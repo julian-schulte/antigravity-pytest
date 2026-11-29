@@ -5,8 +5,9 @@
 **Exploring Agentic Coding with Python in Google Antigravity**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20(CI%203.15)-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![pytest](https://img.shields.io/badge/Tested%20with-pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![pytest](https://img.shields.io/badge/Tested%20with-pytest%20%2B%20Hypothesis-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![Ruff](https://img.shields.io/badge/Linted%20with-Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![mypy](https://img.shields.io/badge/Type--Checked-mypy%20strict-2A6DB2?style=for-the-badge&logo=python&logoColor=white)](https://mypy-lang.org/)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Google Antigravity](https://img.shields.io/badge/Built%20in-Google%20Antigravity-4285F4?style=for-the-badge&logo=google&logoColor=white)](#)
 [![AI Vibe Coded](https://img.shields.io/badge/100%25-AI%20Vibe%20Coded-FF6F61?style=for-the-badge&logo=sparkles&logoColor=white)](#-ai-vibe-coded-disclaimer)
@@ -17,7 +18,7 @@
 
 > [!IMPORTANT]
 > ### ✨ AI Vibe Coded Disclaimer
-> This repository is **100% AI vibe coded** as a hands-on experiment to test **agentic coding workflows in Python** using **Google Antigravity**. From scaffolding, `Decimal` pricing logic, and CI configuration to validation and unit tests, everything was generated through conversational prompting.
+> This repository is **100% AI vibe coded** as a hands-on experiment to test **agentic coding workflows in Python** using **Google Antigravity**. From scaffolding, `Decimal` pricing logic, CLI tooling, and CI quality gates to property-based tests, everything was generated through conversational prompting.
 
 ---
 
@@ -26,9 +27,10 @@
 This sandbox project demonstrates an end-to-end Python `src/`-layout setup built with an AI coding agent:
 
 - 💰 **Exact `Decimal` Arithmetic:** Uses `decimal.Decimal` with `ROUND_HALF_UP` cent rounding (`0.01`) to avoid floating-point precision errors in currency calculations.
-- 📊 **Tiered Discounts:** Supports automatic quantity-based discount tiers (`get_tiered_discount` & `calculate_tiered_batch_total`) with customizable thresholds.
-- 🛡️ **Strict Input Validation:** Raises descriptive `TypeError` (e.g., `bool`, `None`, non-integer quantities) and `ValueError` (e.g., negative values, out-of-range discounts, `NaN`/`Infinity`, duplicate tier thresholds) exceptions.
-- ✅ **Automated Testing & CI:** Features a `pytest` suite with shared fixtures (`conftest.py`) and a GitHub Actions workflow running `ruff check src tests` and `pytest -v` on Python `3.15`.
+- 🧾 **Structured Cost Breakdown & Tax:** Returns a frozen `BatchCostBreakdown` dataclass with subtotal, discount, buffer, optional tax/VAT, total, and currency formatting (`EUR`, `USD`, or any ISO code).
+- 📊 **Tiered Discounts:** Supports automatic quantity-based discount tiers (`get_tiered_discount`, `calculate_tiered_batch_total`, and `calculate_batch_breakdown(..., use_tiers=True)`).
+- 🖥️ **Built-in CLI (`cost-calc`):** Ready-to-use terminal command with human-readable and `--json` output modes.
+- 🛡️ **Strict Quality Gates:** Enforces `ruff check`, `mypy --strict`, `pytest` + `hypothesis` property-based tests, and `>= 95%` test coverage via GitHub Actions on Python `3.15`.
 
 ---
 
@@ -38,15 +40,18 @@ This sandbox project demonstrates an end-to-end Python `src/`-layout setup built
 antigravity-pytest/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # GitHub Actions CI (ruff + pytest on Python 3.15)
+│       └── ci.yml             # GitHub Actions CI (ruff, mypy, pytest + coverage)
 ├── src/
 │   └── cost_calc/
 │       ├── __init__.py        # Public API exports
-│       └── calculator.py      # Decimal batch & tiered discount calculator
+│       ├── calculator.py      # Decimal calculator, tiers & BatchCostBreakdown
+│       └── cli.py             # CLI entrypoint (`cost-calc`)
 ├── tests/
 │   ├── conftest.py            # Reusable pytest fixtures
-│   └── test_calculator.py     # Unit tests (exact cents, tiers, ValueError/TypeError)
-├── pyproject.toml             # Build, ruff & pytest configuration
+│   ├── test_calculator.py     # Unit tests (cents, tiers, breakdown, errors)
+│   ├── test_cli.py            # CLI tests (text, JSON, exit codes)
+│   └── test_properties.py     # Hypothesis property-based invariant tests
+├── pyproject.toml             # Build, scripts, ruff, mypy, pytest & coverage config
 ├── .gitignore
 └── README.md
 ```
@@ -68,60 +73,58 @@ Activate the environment:
 | **Windows (PowerShell)** | `.venv\Scripts\Activate.ps1` |
 | **macOS / Linux** | `source .venv/bin/activate` |
 
-Install the project with development dependencies (`pytest` & `ruff`):
+Install the project with all development & quality-gate tools:
 
 ```bash
 pip install -e ".[dev]"
 ```
 
-### 2. Run Linting & Tests
+### 2. Run Quality Checks & Tests
 
 ```bash
 ruff check src tests
-pytest -v
+mypy src tests
+pytest -v --cov=cost_calc --cov-report=term-missing --cov-fail-under=95
 ```
 
 ---
 
 ## 💻 Usage Examples
 
-### Standard Batch Calculation (`Decimal`)
+### CLI (`cost-calc`)
+
+```bash
+# Formatted breakdown with default tiers, 5% buffer, and 19% VAT
+cost-calc --price 19.99 --qty 12 --tiered --buffer 5 --tax 19
+
+# Machine-readable JSON output in USD
+cost-calc --price 10.00 --qty 3 --discount 10 --buffer 5 --currency USD --json
+```
+
+### Python API (`BatchCostBreakdown`)
 
 ```python
 from decimal import Decimal
-from cost_calc import calculate_batch_total
+from cost_calc import calculate_batch_breakdown
 
-total = calculate_batch_total(
-    unit_price=Decimal("10.00"),
-    quantity=3,
-    discount_percent=Decimal("10"),
-    buffer_percent=Decimal("5"),
+breakdown = calculate_batch_breakdown(
+    unit_price=Decimal("19.99"),
+    quantity=12,
+    buffer_percent=Decimal(5),
+    tax_percent=Decimal(19),
+    use_tiers=True,
 )
-print(f"Batch total: {total}")  # Batch total: 28.35
+print(breakdown.total)               # 284.74
+print(breakdown.format_total("EUR")) # 284,74 €
 ```
 
-### Tiered Discount Calculation
-
-Default discount tiers (`DEFAULT_DISCOUNT_TIERS`):
+### Default Discount Tiers (`DEFAULT_DISCOUNT_TIERS`)
 
 | Minimum Quantity | Discount |
 | :---: | :---: |
 | `10` | `5%` |
 | `50` | `10%` |
 | `100` | `15%` |
-
-```python
-from decimal import Decimal
-from cost_calc import calculate_tiered_batch_total
-
-# Quantity 12 triggers the 5% tier automatically
-total = calculate_tiered_batch_total(
-    unit_price=Decimal("19.99"),
-    quantity=12,
-    buffer_percent=Decimal("5"),
-)
-print(f"Tiered total: {total}")  # Tiered total: 239.28
-```
 
 ### Validation Rules
 
@@ -131,9 +134,5 @@ print(f"Tiered total: {total}")  # Tiered total: 239.28
 | `quantity` | `int` | `>= 0` (non-bool) | `TypeError` / `ValueError` |
 | `discount_percent` | `Decimal`, `int`, `float`, `str` | `0` to `100` (finite, non-bool) | `TypeError` / `ValueError` |
 | `buffer_percent` | `Decimal`, `int`, `float`, `str` | `>= 0` (finite, non-bool) | `TypeError` / `ValueError` |
+| `tax_percent` | `Decimal`, `int`, `float`, `str` | `>= 0` (finite, non-bool) | `TypeError` / `ValueError` |
 | `tiers` | `Sequence[tuple[int, NumberInput]]` | Unique `min_quantity >= 1`, discount `0..100` | `TypeError` / `ValueError` |
-
----
-
-> [!TIP]
-> Want to experiment further? Try asking Google Antigravity to add a CLI interface, multi-currency formatting, or test coverage reporting in CI!

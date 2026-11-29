@@ -1,5 +1,6 @@
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 NumberInput = Decimal | int | float | str
@@ -13,6 +14,39 @@ DEFAULT_DISCOUNT_TIERS: tuple[tuple[int, Decimal], ...] = (
     (50, Decimal(10)),
     (100, Decimal(15)),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class BatchCostBreakdown:
+    """Detailed cost breakdown for a batch calculation."""
+
+    unit_price: Decimal
+    quantity: int
+    subtotal: Decimal
+    discount_percent: Decimal
+    discount_amount: Decimal
+    buffer_percent: Decimal
+    buffer_amount: Decimal
+    tax_percent: Decimal
+    tax_amount: Decimal
+    total: Decimal
+
+    def format_total(self, currency: str = "EUR") -> str:
+        """Format the total amount with a currency symbol or ISO code."""
+        if not isinstance(currency, str):
+            raise TypeError("currency must be a string")
+        code = currency.strip().upper()
+        if not code:
+            raise ValueError("currency must be a non-empty string")
+        if code == "EUR":
+            return f"{str(self.total).replace('.', ',')} €"
+        if code == "USD":
+            return f"${self.total}"
+        return f"{self.total} {code}"
+
+
+def _quantize_cent(value: Decimal) -> Decimal:
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def _validate_quantity(quantity: int, name: str = "quantity", *, min_value: int = 0) -> int:
@@ -90,7 +124,7 @@ def calculate_batch_total(
     subtotal = unit_price_dec * qty
     discounted_total = subtotal * (Decimal(1) - discount_dec / HUNDRED)
     total = discounted_total * (Decimal(1) + buffer_dec / HUNDRED)
-    return total.quantize(CENT, rounding=ROUND_HALF_UP)
+    return _quantize_cent(total)
 
 
 def get_tiered_discount(
@@ -157,4 +191,65 @@ def calculate_tiered_batch_total(
         quantity=quantity,
         discount_percent=discount_percent,
         buffer_percent=buffer_percent,
+    )
+
+
+def calculate_batch_breakdown(
+    unit_price: NumberInput,
+    quantity: int,
+    discount_percent: NumberInput = ZERO,
+    buffer_percent: NumberInput = ZERO,
+    tax_percent: NumberInput = ZERO,
+    *,
+    use_tiers: bool = False,
+    tiers: Sequence[tuple[int, NumberInput]] = DEFAULT_DISCOUNT_TIERS,
+) -> BatchCostBreakdown:
+    """Calculate a full cost breakdown including optional tiers, buffer, and tax."""
+    if not isinstance(use_tiers, bool):
+        raise TypeError("use_tiers must be a bool")
+
+    unit_price_dec = _to_decimal(unit_price, "unit_price")
+    if unit_price_dec < ZERO:
+        raise ValueError("unit_price must be >= 0")
+
+    qty = _validate_quantity(quantity, "quantity", min_value=0)
+
+    discount_dec = _to_decimal(discount_percent, "discount_percent")
+    if not (ZERO <= discount_dec <= HUNDRED):
+        raise ValueError("discount_percent must be between 0 and 100")
+
+    buffer_dec = _to_decimal(buffer_percent, "buffer_percent")
+    if buffer_dec < ZERO:
+        raise ValueError("buffer_percent must be >= 0")
+
+    tax_dec = _to_decimal(tax_percent, "tax_percent")
+    if tax_dec < ZERO:
+        raise ValueError("tax_percent must be >= 0")
+
+    if use_tiers:
+        if discount_dec != ZERO:
+            raise ValueError("cannot specify both use_tiers=True and a non-zero discount_percent")
+        effective_discount = get_tiered_discount(qty, tiers=tiers)
+    else:
+        effective_discount = discount_dec
+
+    raw_subtotal = unit_price_dec * qty
+    raw_discount = raw_subtotal * (effective_discount / HUNDRED)
+    raw_discounted = raw_subtotal - raw_discount
+    raw_buffer = raw_discounted * (buffer_dec / HUNDRED)
+    raw_pre_tax = raw_discounted + raw_buffer
+    raw_tax = raw_pre_tax * (tax_dec / HUNDRED)
+    raw_total = raw_pre_tax + raw_tax
+
+    return BatchCostBreakdown(
+        unit_price=unit_price_dec,
+        quantity=qty,
+        subtotal=_quantize_cent(raw_subtotal),
+        discount_percent=effective_discount,
+        discount_amount=_quantize_cent(raw_discount),
+        buffer_percent=buffer_dec,
+        buffer_amount=_quantize_cent(raw_buffer),
+        tax_percent=tax_dec,
+        tax_amount=_quantize_cent(raw_tax),
+        total=_quantize_cent(raw_total),
     )
