@@ -47,34 +47,12 @@
       margin-bottom: 2rem;
     }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      padding: 0.3rem 0.8rem;
-      border-radius: 999px;
-      margin-bottom: 0.8rem;
-    }
-
     h1 {
       font-size: clamp(1.75rem, 3vw, 2.4rem);
       font-weight: 700;
       background: linear-gradient(135deg, #f8fafc, #93c5fd 55%, #c4b5fd);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 0.4rem;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.96rem;
     }
 
     .grid {
@@ -364,21 +342,12 @@
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.12);
     }
-
-    footer {
-      text-align: center;
-      margin-top: 2rem;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="badge">✨ Decimal-Accurate • FastAPI Web GUI</div>
       <h1>Batch Cost Calculator</h1>
-      <p class="subtitle">Live pricing breakdown with tiered discounts, buffer, and VAT — 100% AI vibe coded in Google Antigravity.</p>
     </header>
 
     <main class="grid">
@@ -477,10 +446,6 @@
         </div>
       </section>
     </main>
-
-    <footer>
-      Powered by <strong>cost_calc</strong> (Python <code>decimal.Decimal</code> + FastAPI)
-    </footer>
   </div>
 
   <script>
