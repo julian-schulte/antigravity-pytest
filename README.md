@@ -30,6 +30,7 @@ This sandbox project demonstrates an end-to-end Python `src/`-layout setup built
 - 🧾 **Structured Cost Breakdown & Tax:** Returns a frozen `BatchCostBreakdown` dataclass with subtotal, discount, buffer, optional tax/VAT, total, and currency formatting (`EUR`, `USD`, or any ISO code).
 - 📊 **Tiered Discounts:** Supports automatic quantity-based discount tiers (`get_tiered_discount`, `calculate_tiered_batch_total`, and `calculate_batch_breakdown(..., use_tiers=True)`).
 - 🖥️ **Built-in CLI (`cost-calc`):** Ready-to-use terminal command with human-readable and `--json` output modes.
+- 🌐 **Interactive Web GUI (`cost-calc-web`):** Local FastAPI web app with live breakdown updates, preset buttons, active tier highlights, currency switcher, and one-click JSON copy.
 - 🛡️ **Strict Quality Gates:** Enforces `ruff check`, `mypy --strict`, `pytest` + `hypothesis` property-based tests, and `>= 95%` test coverage via GitHub Actions on Python `3.15`.
 
 ---
@@ -45,12 +46,16 @@ antigravity-pytest/
 │   └── cost_calc/
 │       ├── __init__.py        # Public API exports
 │       ├── calculator.py      # Decimal calculator, tiers & BatchCostBreakdown
-│       └── cli.py             # CLI entrypoint (`cost-calc`)
+│       ├── cli.py             # CLI entrypoint (`cost-calc`)
+│       ├── web.py             # FastAPI backend & Web GUI server (`cost-calc-web`)
+│       └── static/
+│           └── index.html     # Responsive single-page Web GUI
 ├── tests/
 │   ├── conftest.py            # Reusable pytest fixtures
 │   ├── test_calculator.py     # Unit tests (cents, tiers, breakdown, errors)
 │   ├── test_cli.py            # CLI tests (text, JSON, exit codes)
-│   └── test_properties.py     # Hypothesis property-based invariant tests
+│   ├── test_properties.py     # Hypothesis property-based invariant tests
+│   └── test_web.py            # FastAPI TestClient API & GUI tests
 ├── pyproject.toml             # Build, scripts, ruff, mypy, pytest & coverage config
 ├── .gitignore
 └── README.md
@@ -90,6 +95,14 @@ pytest -v --cov=cost_calc --cov-report=term-missing --cov-fail-under=95
 ---
 
 ## 💻 Usage Examples
+
+### Web GUI (`cost-calc-web`)
+
+Start the local FastAPI server and open `http://127.0.0.1:8000` in your browser:
+
+```bash
+cost-calc-web
+```
 
 ### CLI (`cost-calc`)
 

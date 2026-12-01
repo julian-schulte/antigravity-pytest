@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batch Cost Calculator — Antigravity</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: rgba(19, 27, 46, 0.85);
+      --surface-strong: #172038;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #34d399;
+      --danger: #fb7185;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(129, 140, 248, 0.16), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      margin-bottom: 0.8rem;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 3vw, 2.4rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #f8fafc, #93c5fd 55%, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.45);
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .preset-btn {
+      background: var(--surface-strong);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.97);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 520px) {
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.75);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .toggle-row {
+      margin: 1.1rem 0;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .toggle-row strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .toggle-row span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .tiers-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .tier-pill {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      padding: 0.5rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.55);
+      font-size: 0.8rem;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+
+    .tier-pill.active {
+      border-color: var(--success);
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
+      font-weight: 600;
+    }
+
+    .total-hero {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(129, 140, 248, 0.18));
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      border-radius: 14px;
+      padding: 1.2rem;
+      text-align: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .total-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .total-value {
+      font-size: clamp(1.8rem, 3.5vw, 2.35rem);
+      font-weight: 800;
+      margin-top: 0.25rem;
+      color: #f8fafc;
+    }
+
+    .breakdown-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .breakdown-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+    }
+
+    .breakdown-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .val-discount {
+      color: var(--success);
+    }
+
+    .val-add {
+      color: #fbbf24;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 1rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+      color: #fecdd3;
+      font-size: 0.86rem;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">✨ Decimal-Accurate • FastAPI Web GUI</div>
+      <h1>Batch Cost Calculator</h1>
+      <p class="subtitle">Live pricing breakdown with tiered discounts, buffer, and VAT — 100% AI vibe coded in Google Antigravity.</p>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-label="Calculator Inputs">
+        <h2>Parameters</h2>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" data-preset="small">Small (12 × 19.99)</button>
+          <button type="button" class="preset-btn" data-preset="bulk">Bulk (50 × 14.50)</button>
+          <button type="button" class="preset-btn" data-preset="enterprise">Enterprise (120 × 9.95)</button>
+        </div>
+
+        <form id="calc-form" novalidate>
+          <div class="field-grid">
+            <div class="field">
+              <label for="unit_price">Unit Price</label>
+              <input id="unit_price" name="unit_price" type="text" inputmode="decimal" value="19.99" />
+            </div>
+
+            <div class="field">
+              <label for="quantity">Quantity</label>
+              <input id="quantity" name="quantity" type="number" min="0" step="1" value="12" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Automatic Tiered Discounts</strong>
+              <span>Applies default quantity thresholds (10 / 50 / 100+)</span>
+            </div>
+            <label class="switch" aria-label="Use tiered discounts">
+              <input id="use_tiers" name="use_tiers" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="discount_percent">Manual Discount (%)</label>
+              <input id="discount_percent" name="discount_percent" type="text" inputmode="decimal" value="0" disabled />
+            </div>
+
+            <div class="field">
+              <label for="buffer_percent">Buffer / Contingency (%)</label>
+              <input id="buffer_percent" name="buffer_percent" type="text" inputmode="decimal" value="5" />
+            </div>
+
+            <div class="field">
+              <label for="tax_percent">Tax / VAT (%)</label>
+              <input id="tax_percent" name="tax_percent" type="text" inputmode="decimal" value="19" />
+            </div>
+
+            <div class="field">
+              <label for="currency">Currency</label>
+              <select id="currency" name="currency">
+                <option value="EUR" selected>EUR (€)</option>
+                <option value="USD">USD ($)</option>
+                <option value="CHF">CHF</option>
+                <option value="GBP">GBP</option>
+              </select>
+            </div>
+          </div>
+        </form>
+
+        <div id="tiers-bar" class="tiers-bar" aria-label="Discount Tiers"></div>
+      </section>
+
+      <section class="card" aria-label="Cost Breakdown">
+        <h2>Breakdown</h2>
+
+        <div id="error-banner" class="error-banner" role="alert"></div>
+
+        <div class="total-hero">
+          <div class="total-label">Estimated Batch Total</div>
+          <div id="formatted-total" class="total-value">—</div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li><span>Subtotal</span><strong id="out-subtotal">—</strong></li>
+          <li>
+            <span>Discount (<span id="out-discount-pct">0</span>%)</span>
+            <strong id="out-discount" class="val-discount">—</strong>
+          </li>
+          <li>
+            <span>Buffer (<span id="out-buffer-pct">0</span>%)</span>
+            <strong id="out-buffer" class="val-add">—</strong>
+          </li>
+          <li>
+            <span>Tax / VAT (<span id="out-tax-pct">0</span>%)</span>
+            <strong id="out-tax" class="val-add">—</strong>
+          </li>
+        </ul>
+
+        <div class="actions">
+          <button type="button" id="copy-json-btn" class="btn-secondary">Copy JSON</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Powered by <strong>cost_calc</strong> (Python <code>decimal.Decimal</code> + FastAPI)
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("calc-form");
+    const useTiersEl = document.getElementById("use_tiers");
+    const discountEl = document.getElementById("discount_percent");
+    const tiersBarEl = document.getElementById("tiers-bar");
+    const errorBannerEl = document.getElementById("error-banner");
+    const copyJsonBtn = document.getElementById("copy-json-btn");
+
+    let cachedTiers = [];
+    let lastResponse = null;
+
+    const PRESETS = {
+      small: { unit_price: "19.99", quantity: 12, buffer_percent: "5", tax_percent: "19", use_tiers: true },
+      bulk: { unit_price: "14.50", quantity: 50, buffer_percent: "3", tax_percent: "19", use_tiers: true },
+      enterprise: { unit_price: "9.95", quantity: 120, buffer_percent: "2", tax_percent: "19", use_tiers: true },
+    };
+
+    function renderTiers(activeDiscountPct, useTiers) {
+      tiersBarEl.innerHTML = "";
+      for (const tier of cachedTiers) {
+        const pill = document.createElement("div");
+        const isActive = useTiers && String(activeDiscountPct) === String(tier.discount_percent);
+        pill.className = "tier-pill" + (isActive ? " active" : "");
+        pill.textContent = `${tier.min_quantity}+ pcs → ${tier.discount_percent}%`;
+        tiersBarEl.appendChild(pill);
+      }
+    }
+
+    async function loadTiers() {
+      const res = await fetch("/api/tiers");
+      if (res.ok) {
+        cachedTiers = await res.json();
+        renderTiers("0", useTiersEl.checked);
+      }
+    }
+
+    function showError(message) {
+      errorBannerEl.textContent = message;
+      errorBannerEl.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBannerEl.textContent = "";
+      errorBannerEl.classList.remove("visible");
+    }
+
+    async function recalculate() {
+      discountEl.disabled = useTiersEl.checked;
+      const qtyRaw = document.getElementById("quantity").value;
+      const quantity = Number.parseInt(qtyRaw, 10);
+
+      if (Number.isNaN(quantity)) {
+        showError("Quantity must be an integer >= 0.");
+        return;
+      }
+
+      const payload = {
+        unit_price: document.getElementById("unit_price").value,
+        quantity,
+        discount_percent: useTiersEl.checked ? "0" : discountEl.value,
+        buffer_percent: document.getElementById("buffer_percent").value,
+        tax_percent: document.getElementById("tax_percent").value,
+        use_tiers: useTiersEl.checked,
+        currency: document.getElementById("currency").value,
+      };
+
+      try {
+        const res = await fetch("/api/calculate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          const detail = Array.isArray(data.detail)
+            ? data.detail.map((item) => item.msg).join("; ")
+            : data.detail || "Invalid input";
+          showError(detail);
+          return;
+        }
+
+        clearError();
+        lastResponse = data;
+        document.getElementById("formatted-total").textContent = data.formatted_total;
+        document.getElementById("out-subtotal").textContent = data.subtotal;
+        document.getElementById("out-discount-pct").textContent = data.discount_percent;
+        document.getElementById("out-discount").textContent = `-${data.discount_amount}`;
+        document.getElementById("out-buffer-pct").textContent = data.buffer_percent;
+        document.getElementById("out-buffer").textContent = `+${data.buffer_amount}`;
+        document.getElementById("out-tax-pct").textContent = data.tax_percent;
+        document.getElementById("out-tax").textContent = `+${data.tax_amount}`;
+        renderTiers(data.discount_percent, useTiersEl.checked);
+      } catch (err) {
+        showError(`Request failed: ${err}`);
+      }
+    }
+
+    form.addEventListener("input", recalculate);
+    form.addEventListener("change", recalculate);
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = PRESETS[btn.dataset.preset];
+        if (!preset) return;
+        document.getElementById("unit_price").value = preset.unit_price;
+        document.getElementById("quantity").value = preset.quantity;
+        document.getElementById("buffer_percent").value = preset.buffer_percent;
+        document.getElementById("tax_percent").value = preset.tax_percent;
+        useTiersEl.checked = preset.use_tiers;
+        recalculate();
+      });
+    });
+
+    copyJsonBtn.addEventListener("click", async () => {
+      if (!lastResponse) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(lastResponse, null, 2));
+        copyJsonBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyJsonBtn.textContent = "Copy JSON";
+        }, 1400);
+      } catch {
+        showError("Could not copy to clipboard.");
+      }
+    });
+
+    loadTiers().then(recalculate);
+  </script>
+</body>
+</html>
